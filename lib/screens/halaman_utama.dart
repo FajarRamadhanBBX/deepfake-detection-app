@@ -1,3 +1,4 @@
+import 'package:deepfake_detection_app/screens/konten_deteksi.dart';
 import 'package:flutter/material.dart';
 
 // statefull wajib memiliki kelas State untuk mengelola perubahan data dan UI
@@ -13,7 +14,7 @@ class _HalamanUtamaState extends State<HalamanUtama> { //State<HalamanUtama> = k
   int _currentIndex = 0; // Untuk melacak tab yang aktif
 
   final List<Widget> _halaman = [
-    const Center(child: Text('Halaman Deteksi')),
+    const KontenDeteksi(),
     const Center(child: Text('Halaman Panduan'))
   ];
 
@@ -28,14 +29,30 @@ class _HalamanUtamaState extends State<HalamanUtama> { //State<HalamanUtama> = k
             _currentIndex = index;
           });
         },
-        items: const [
+        items: [
           BottomNavigationBarItem(
             icon: Icon(Icons.search),
             label: 'Deteksi',
+            activeIcon: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                shape: BoxShape.circle,
+                ),
+              child: const Icon(Icons.search, color: Colors.white)
+            ),
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.directions_walk),
             label: 'Panduan',
+            activeIcon: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.primary,
+                shape: BoxShape.circle,
+                ),
+              child: const Icon(Icons.directions_walk, color: Colors.white)
+            ),
           ),
         ],
       ),
