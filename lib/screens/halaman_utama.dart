@@ -12,12 +12,15 @@ class HalamanUtama extends StatefulWidget {
 class _HalamanUtamaState extends State<HalamanUtama> { //State<HalamanUtama> = kelas hanya boleh dipasangkan dengan widget HalamanUtama (istilahnya Generics)
   int _currentIndex = 0; // Untuk melacak tab yang aktif
 
+  final List<Widget> _halaman = [
+    const Center(child: Text('Halaman Deteksi')),
+    const Center(child: Text('Halaman Panduan'))
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: const Center(
-        child: Text('Area UI Deteksi (Compact 5, 6, 9) akan diletakkan di sini'),
-      ),
+      body: _halaman[_currentIndex], // Menampilkan halaman sesuai dengan indeks yang dipilih
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) {
