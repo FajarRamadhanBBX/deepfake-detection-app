@@ -65,8 +65,8 @@ class _KontenDeteksiState extends State<KontenDeteksi> {
                               size: 60,
                               color: Colors.grey,
                             ),
-                            const SizedBox(height: 12),
-                            const Text(
+                            SizedBox(height: 12),
+                            Text(
                               'Pilih dari Galeri',
                               style: TextStyle(color: Colors.grey, fontSize: 14),
                             )
