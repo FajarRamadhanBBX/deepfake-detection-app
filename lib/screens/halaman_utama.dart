@@ -1,4 +1,4 @@
-import 'package:deepfake_detection_app/screens/konten_deteksi.dart';
+import 'package:deepfake_detection_app/screens/deteksi_konten.dart';
 import 'package:flutter/material.dart';
 
 // statefull wajib memiliki kelas State untuk mengelola perubahan data dan UI
@@ -14,14 +14,17 @@ class _HalamanUtamaState extends State<HalamanUtama> { //State<HalamanUtama> = k
   int _currentIndex = 0; // Untuk melacak tab yang aktif
 
   final List<Widget> _halaman = [
-    const KontenDeteksi(),
+    const DeteksiKonten(),
     const Center(child: Text('Halaman Panduan'))
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: _halaman[_currentIndex], // Menampilkan halaman sesuai dengan indeks yang dipilih
+      body: IndexedStack(
+        index: _currentIndex,
+        children: _halaman,
+      ), // Menampilkan halaman sesuai dengan indeks yang dipilih
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _currentIndex,
         onTap: (index) {
