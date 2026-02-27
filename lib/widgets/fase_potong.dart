@@ -6,8 +6,9 @@ import 'border_gambar.dart';
 class FasePotong extends StatelessWidget {
   final File gambar;
   final VoidCallback onTabManual;
+  final VoidCallback onTabOtomatis;
 
-  const FasePotong({super.key, required this.gambar, required this.onTabManual});
+  const FasePotong({super.key, required this.gambar, required this.onTabManual, required this.onTabOtomatis});
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +47,7 @@ class FasePotong extends StatelessWidget {
           TombolCustom(
             teks: 'Potong Otomatis',
             onPressed: () {
-              // Logika untuk memotong gambar akan ditambahkan di sini
+              onTabOtomatis();
             },
           ),
           const SizedBox(height: 10),
