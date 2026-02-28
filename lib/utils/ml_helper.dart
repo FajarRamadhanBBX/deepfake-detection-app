@@ -8,7 +8,7 @@ class MlHelper {
   static Future<void> loadModel() async {
     if (_interpreter == null) {
       try {
-        _interpreter = await Interpreter.fromAsset('assets/models/model_gabor_v1.tflite');
+        _interpreter = await Interpreter.fromAsset('assets/models/model_gabor_v3.tflite');
       } catch (e) {
         print('Error loading model: $e');
       }
@@ -21,17 +21,25 @@ class MlHelper {
     }
 
     try {
-      // baca gambar
-      final bytesGambar = img.decodeImage(imageFile.readAsBytesSync());
+      // 1. Baca gambar
+      var bytesGambar = img.decodeImage(imageFile.readAsBytesSync());
       if (bytesGambar == null) {
         print('Error decoding image');
         return null;
       }
 
-      // resize gambar ke 224x224
-      final resizedGambar = img.copyResize(bytesGambar, width: 224, height: 224);
+      // 2. PERBAIKAN EXIF: Pastikan gambar tegak (tidak miring 90 derajat)
+      bytesGambar = img.bakeOrientation(bytesGambar);
 
-      // menyiapkan wadah tensor
+      // 3. PERBAIKAN RESIZE: Gunakan Bilinear agar pinggiran tidak bergerigi
+      final resizedGambar = img.copyResize(
+        bytesGambar, 
+        width: 224, 
+        height: 224,
+        interpolation: img.Interpolation.linear // <-- Kunci penting!
+      );
+
+      // Menyiapkan wadah tensor
       var input = List.generate(1, (i) => 
         List.generate(224, (j) => 
           List.generate(224, (k) => 
@@ -43,9 +51,9 @@ class MlHelper {
       for (int y=0; y<224; y++) {
         for (int x=0; x<224; x++) {
           final pixel = resizedGambar.getPixel(x, y);
-          input[0][y][x][0] = (pixel.r / 127.5) - 1; // Normalisasi ke range [-1, 1]
-          input[0][y][x][1] = (pixel.g / 127.5) - 1;
-          input[0][y][x][2] = (pixel.b / 127.5) - 1;
+          input[0][y][x][0] = (pixel.r / 127.5) - 1.0; 
+          input[0][y][x][1] = (pixel.g / 127.5) - 1.0;
+          input[0][y][x][2] = (pixel.b / 127.5) - 1.0;
         }
       }
 
