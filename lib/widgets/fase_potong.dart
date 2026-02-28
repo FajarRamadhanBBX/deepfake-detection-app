@@ -27,12 +27,12 @@ class FasePotong extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              BorderGambar(pathGambar: 'assets/images/placeholder.jpg', lebar: 120, tinggi: 120),
+              BorderGambar(pathGambar: 'assets/images/Gambar_Awal.webp', lebar: 120, tinggi: 120),
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Icon(Icons.arrow_right_alt_rounded, size: 32, color: Color(0xFF312E81)),
               ),
-              BorderGambar(pathGambar: 'assets/images/placeholder.jpg', lebar: 120, tinggi: 120)
+              BorderGambar(pathGambar: 'assets/images/Hasil_potong.webp', lebar: 120, tinggi: 120)
             ],
           ),
           const SizedBox(height: 40),
