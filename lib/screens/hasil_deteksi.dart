@@ -54,7 +54,15 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
       final String label = widget.skorPrediksi > 0.5 ? "Palsu (Deepfake)" : "Asli (Real)";
       final pesan = 'Saya baru saja mendeteksi foto ini menggunakan Aplikasi Pendeteksi Deepfake! Hasilnya: $label.';
       
-      await Share.shareXFiles([XFile(fileGambarShare.path)], text: pesan);
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile(fileGambarShare.path)
+          ],
+          text: pesan
+        )
+      );
+      // await Share.shareXFiles([XFile(fileGambarShare.path)], text: pesan);
 
     } catch (e) {
       print("Gagal membagikan gambar: $e");
@@ -68,9 +76,9 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
   @override
   Widget build(BuildContext context) {
     final bool isFake = widget.skorPrediksi > 0.5;
-    final String teksHasil = isFake ? "(${(widget.skorPrediksi * 100).toStringAsFixed(2)}%) PALSU" : "(${(widget.skorPrediksi * 100).toStringAsFixed(2)}%) BENAR";
+    final String teksHasil = isFake ? "(${(widget.skorPrediksi * 100).toStringAsFixed(2)}%) PALSU" : "(${(100 - widget.skorPrediksi * 100).toStringAsFixed(2)}%) ASLI";
     print('Hasil prediksi: ${widget.skorPrediksi}');
-    final Color warnaHasil = isFake ? Colors.red.shade600 : Colors.green.shade600;
+    final Color warnaHasil = isFake ? const Color.fromARGB(215, 229, 56, 53) : const Color.fromARGB(215, 67, 160, 72);
 
     return Scaffold(
       appBar: AppBar(
@@ -82,7 +90,7 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
         child: SizedBox(
           width: double.infinity,
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.start,
             children: [
               const Text(
                 'Hasil Prediksi',
@@ -108,10 +116,10 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
                     children: [
                       // 1. Gambar Wajah (Layer bawah)
                       Container(
-                        width: 220,
-                        height: 220,
+                        width: 224,
+                        height: 224,
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: const Color(0xFF312E81), width: 3),
                           image: DecorationImage(
                             image: FileImage(widget.gambarPotong),
@@ -123,15 +131,15 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
                       // 2. Label REAL/FAKE (Layer atas, menimpa gambar)
                       // Positioned untuk menggeser label sedikit ke bawah menembus garis
                       Positioned(
-                        bottom: -15, // Disesuaikan agar posisinya pas di desainmu
+                        bottom: 0,
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 300, vertical: 4),
                           decoration: BoxDecoration(
                             color: warnaHasil,
                             borderRadius: BorderRadius.circular(8),
                             boxShadow: [
                               BoxShadow(
-                                color: Colors.black.withOpacity(0.3),
+                                color: Colors.black.withValues(alpha: 0.3),
                                 blurRadius: 4,
                                 offset: const Offset(0, 2),
                               )
@@ -140,8 +148,8 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
                           child: Text(
                             teksHasil,
                             style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w900,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
                               color: Colors.white, // Teks putih agar kontras dengan merah/hijau
                               letterSpacing: 2.0,
                             ),
