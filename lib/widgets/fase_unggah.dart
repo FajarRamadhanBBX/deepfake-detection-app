@@ -7,9 +7,13 @@ class FaseUnggah extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Text(
+        const Spacer(flex: 1),
+        Expanded(
+          flex: 4,
+          child: Column(
+            children: [
+              const Text(
           'Pilih gambar\nuntuk dideteksi',
           textAlign: TextAlign.center,
           style: TextStyle(    
@@ -33,7 +37,7 @@ class FaseUnggah extends StatelessWidget {
                 child: SizedBox(
                   width: 200,
                   height: 200,
-                  child:  Column(
+                  child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
@@ -51,6 +55,9 @@ class FaseUnggah extends StatelessWidget {
                 ),
               ),
             )
+            ],
+          ),
+        )
       ],
     );
   }
