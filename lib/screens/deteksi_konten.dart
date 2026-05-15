@@ -21,6 +21,7 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
   File? _gambar; // gambar awal/asli
   File? _gambarPotong;
   bool _isMemproses = false;
+  bool hitungWaktu = false;
   final ImagePicker _picker = ImagePicker();
 
   Future<void> _pilihGambar() async {
@@ -72,12 +73,12 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
   
   void _mulaiPrediksi() async {
     if (_gambarPotong == null) return;
-    
+
     setState(() {
       _isMemproses = true;
     });
 
-    double? skorPrediksi = await MlHelper.prediksiDeepfake(_gambarPotong!);
+    final PredictionResult? hasilPrediksi = await MlHelper.prediksiDeepfake(_gambarPotong!, hitungWaktu: hitungWaktu);
 
     if (!mounted) return;
 
@@ -85,14 +86,16 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
       _isMemproses = false;
     });
 
-    if (skorPrediksi != null) {
-      // Pindah ke Halaman Hasil (Compact 10) dan tunggu respon kembalinya
+    if (hasilPrediksi != null) {
+      // Pindah ke Halaman Hasil dan tunggu respon kembalinya
       final bool? inginReset = await Navigator.push(
         context,
         MaterialPageRoute(
           builder: (context) => HalamanHasilPrediksi(
             gambarPotong: _gambarPotong!,
-            skorPrediksi: skorPrediksi,
+            skorPrediksi: hasilPrediksi.confidence,
+            waktuPrediksi: hasilPrediksi.timeElapsed,
+            tampilkanWaktu: hitungWaktu,
           ),
         ),
       );

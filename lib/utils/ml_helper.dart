@@ -1,4 +1,4 @@
-import 'dart:io';
+import 'dart:io'; // For timing calculations
 import 'package:tflite_flutter/tflite_flutter.dart';
 import 'package:image/image.dart' as img;
 
@@ -8,19 +8,22 @@ class MlHelper {
   static Future<void> loadModel() async {
     if (_interpreter == null) {
       try {
-        _interpreter = await Interpreter.fromAsset('assets/models/model_gabor_v3.tflite');
+        _interpreter = await Interpreter.fromAsset('assets/models/model_gabor.tflite');
       } catch (e) {
         print('Error loading model: $e');
       }
     }
   }
 
-  static Future<double?> prediksiDeepfake(File imageFile) async {
+  static Future<PredictionResult?> prediksiDeepfake(File imageFile, {bool hitungWaktu = false}) async {
     if (_interpreter == null) {
-      await loadModel();      
+      await loadModel();
     }
 
     try {
+      final stopwatch = Stopwatch();
+      if (hitungWaktu) stopwatch.start();
+
       // 1. Baca gambar
       var bytesGambar = img.decodeImage(imageFile.readAsBytesSync());
       if (bytesGambar == null) {
@@ -48,8 +51,8 @@ class MlHelper {
         )
       );
 
-      for (int y=0; y<224; y++) {
-        for (int x=0; x<224; x++) {
+      for (int y = 0; y < 224; y++) {
+        for (int x = 0; x < 224; x++) {
           final pixel = resizedGambar.getPixel(x, y);
           input[0][y][x][0] = (pixel.r / 127.5) - 1.0; 
           input[0][y][x][1] = (pixel.g / 127.5) - 1.0;
@@ -61,10 +64,22 @@ class MlHelper {
 
       _interpreter!.run(input, output);
 
-      return output[0][0];
+      if (hitungWaktu) stopwatch.stop();
+
+      return PredictionResult(
+        confidence: output[0][0],
+        timeElapsed: hitungWaktu ? stopwatch.elapsedMilliseconds : null,
+      );
     } catch (e) {
       print('Error prediksi: $e');
       return null;
     }
   }
+}
+
+class PredictionResult {
+  final double confidence;
+  final int? timeElapsed;
+
+  PredictionResult({required this.confidence, this.timeElapsed});
 }

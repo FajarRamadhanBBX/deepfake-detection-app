@@ -12,11 +12,15 @@ import '../widgets/tombol_custom.dart';
 class HalamanHasilPrediksi extends StatefulWidget {
   final File gambarPotong;
   final double skorPrediksi;
+  final int? waktuPrediksi;
+  final bool tampilkanWaktu;
 
   const HalamanHasilPrediksi({
     super.key,
     required this.gambarPotong,
     required this.skorPrediksi,
+    this.waktuPrediksi,
+    this.tampilkanWaktu = false,
   });
 
   @override
@@ -75,10 +79,19 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isFake = widget.skorPrediksi > 0.5;
-    final String teksHasil = isFake ? "(${(widget.skorPrediksi * 100).toStringAsFixed(2)}%) PALSU" : "(${(100 - widget.skorPrediksi * 100).toStringAsFixed(2)}%) ASLI";
-    print('Hasil prediksi: ${widget.skorPrediksi}');
-    final Color warnaHasil = isFake ? const Color.fromARGB(215, 229, 56, 53) : const Color.fromARGB(215, 67, 160, 72);
+    final bool isFake = widget.skorPrediksi > 0.55;
+    final bool isUncertain = widget.skorPrediksi >= 0.45 && widget.skorPrediksi <= 0.55;
+    final String teksHasil = isFake
+        ? "(${(widget.skorPrediksi * 100).toStringAsFixed(2)}%) PALSU"
+        : isUncertain
+            ? "(${(widget.skorPrediksi * 100).toStringAsFixed(2)}%) TIDAK PASTI"
+            : "(${(100 - widget.skorPrediksi * 100).toStringAsFixed(2)}%) ASLI";
+
+    final Color warnaHasil = isFake
+        ? const Color.fromARGB(215, 229, 56, 53)
+        : isUncertain
+            ? Colors.orange
+            : const Color.fromARGB(215, 67, 160, 72);
 
     return Scaffold(
       appBar: AppBar(
@@ -162,6 +175,18 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
               ),
               // ==========================================
               
+              const SizedBox(height: 20),
+
+              // Waktu Prediksi - Hanya tampil jika boolean true dan data tersedia
+              if (widget.tampilkanWaktu && widget.waktuPrediksi != null)
+                Text(
+                  'Waktu Prediksi: ${widget.waktuPrediksi} ms',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: Colors.grey,
+                  ),
+                ),
+
               const SizedBox(height: 60), // Jarak yang lebih besar karena Stack menembus ke bawah
               
               // Tombol Primary: Bagikan
