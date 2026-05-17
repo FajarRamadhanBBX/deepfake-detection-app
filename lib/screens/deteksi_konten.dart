@@ -102,6 +102,12 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
 
       // Jika pengguna menekan "Deteksi Gambar Lain", kita bersihkan memori gambarnya
       if (inginReset == true) {
+        if (_gambar != null && _gambar!.existsSync()) {
+          _gambar!.deleteSync();
+        }
+        if (_gambarPotong != null && _gambarPotong!.existsSync()) {
+          _gambarPotong!.deleteSync();
+        }
         setState(() {
           _gambar = null; // Menghapus gambar asli
           _gambarPotong = null; // Menghapus gambar potongan
