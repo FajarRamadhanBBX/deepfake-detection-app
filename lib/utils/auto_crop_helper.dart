@@ -1,12 +1,13 @@
 import 'dart:io';
-import 'dart:math';
 import 'dart:ui';
+import 'dart:math';
 import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
 class AutoCropHelper {
-  static Future<File?> potongWajahOtomatis(File gambarAsli, {double margin = 0.1}) async {
+  // Parameter margin dihapus karena kita menggunakan rasio absolut MTCNN
+  static Future<File?> potongWajahOtomatis(File gambarAsli) async {
     final inputImage = InputImage.fromFile(gambarAsli);
     
     // Inisialisasi Pendeteksi Wajah
@@ -24,6 +25,7 @@ class AutoCropHelper {
       
       if (faces.isEmpty) {
         print("Wajah tidak terdeteksi!");
+        faceDetector.close();
         return null;
       }
 
@@ -34,22 +36,46 @@ class AutoCropHelper {
       // Baca gambar asli menggunakan package 'image' untuk memotong pikselnya
       final bytes = await gambarAsli.readAsBytes();
       final decodedImage = img.decodeImage(bytes);
-      if (decodedImage == null) return null;
+      if (decodedImage == null) {
+        faceDetector.close();
+        return null;
+      }
       
       final originalImage = img.bakeOrientation(decodedImage);
 
-      // Matematika 
-      double faceSize = max(boundingBox.width, boundingBox.height);
-      
-      // Terapkan perhitungan margin yang diminta
-      double targetSize = faceSize * (1 + margin);
+      // ==========================================
+      // MATEMATIKA MARGIN ASIMETRIS (MENIRU MTCNN)
+      // ==========================================
+      double width = boundingBox.width;
+      double height = boundingBox.height;
 
-      // Cari titik tengah wajah yang presisi
-      double centerX = boundingBox.left + (boundingBox.width / 2);
-      double centerY = boundingBox.top + (boundingBox.height / 2);
+      // 1. Terapkan margin asimetris
+      double marginTop = height * 0.25;    // +25% ke atas (untuk rambut & background atas)
+      double marginBottom = height * 0.15; // +15% ke bawah (untuk leher & batas rahang)
+      double marginSides = width * 0.18;   // +18% ke kiri dan kanan (untuk telinga)
 
-      // 5. buat Rasio Persegi 1:1
-      // Cari "jarak aman terpendek" dari titik tengah wajah ke ke-empat sisi gambar asli
+      // 2. Dapatkan koordinat batas kotak yang sudah diperlebar
+      double newLeft = boundingBox.left - marginSides;
+      double newTop = boundingBox.top - marginTop;
+      double newRight = boundingBox.right + marginSides;
+      double newBottom = boundingBox.bottom + marginBottom;
+
+      // 3. Tentukan ukuran untuk membentuk Persegi (1:1)
+      double newWidth = newRight - newLeft;
+      double newHeight = newBottom - newTop;
+      // Ambil sisi terpanjang agar wajah dan margin tidak terpotong saat dipaksa persegi
+      double targetCropSize = max(newWidth, newHeight);
+
+      // 4. Cari titik tengah dari kotak asimetris yang baru
+      // Ini SANGAT PENTING: Pergeseran titik tengah ini memastikan margin atas
+      // tetap lebih luas daripada margin bawah di dalam kotak persegi nanti.
+      double centerX = newLeft + (newWidth / 2);
+      double centerY = newTop + (newHeight / 2);
+
+      // ==========================================
+      // SAFETY CHECK: MENCEGAH OUT OF BOUNDS
+      // ==========================================
+      // Cari "jarak aman terpendek" dari titik tengah ke ke-empat sisi gambar asli
       double maxAllowedHalfSize = [
         centerX,
         centerY,
@@ -57,10 +83,10 @@ class AutoCropHelper {
         originalImage.height - centerY
       ].reduce(min);
 
-      double halfSize = targetSize / 2;
+      double halfSize = targetCropSize / 2;
       
-      // Jika margin yang diatur ternyata terlalu besar hingga menabrak tepi gambar,
-      // pangkas setengah-ukurannya agar PAS di batas aman (tanpa merusak bentuk persegi)
+      // Jika hasil perhitungan kotak ternyata melebihi batas resolusi gambar asli,
+      // pangkas ukurannya secara merata agar muat (tanpa merusak bentuk persegi 1:1)
       if (halfSize > maxAllowedHalfSize) {
         halfSize = maxAllowedHalfSize;
       }
@@ -69,7 +95,11 @@ class AutoCropHelper {
       int cropY = (centerY - halfSize).toInt();
       int cropSize = (halfSize * 2).toInt();
 
-      // Lakukan pemotongan piksel dengan ukuran yang dijamin persegi!
+      // Pastikan nilai tidak minus karena pembulatan ekstrem
+      cropX = max(0, cropX);
+      cropY = max(0, cropY);
+
+      // Lakukan pemotongan piksel dengan ukuran yang dijamin persegi (1:1)
       final croppedImage = img.copyCrop(
         originalImage,
         x: cropX,
