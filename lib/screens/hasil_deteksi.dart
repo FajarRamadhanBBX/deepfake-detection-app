@@ -79,19 +79,13 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
 
   @override
   Widget build(BuildContext context) {
-    final bool isFake = widget.skorPrediksi > 0.55;
-    final bool isUncertain = widget.skorPrediksi >= 0.45 && widget.skorPrediksi <= 0.55;
-    final String teksHasil = isFake
+    final bool isPalsu = widget.skorPrediksi >= 0.5;
+    final String teksHasil = isPalsu
         ? "(${(widget.skorPrediksi * 100).toStringAsFixed(2)}%) PALSU"
-        : isUncertain
-            ? "(${(widget.skorPrediksi * 100).toStringAsFixed(2)}%) TIDAK PASTI"
-            : "(${(100 - widget.skorPrediksi * 100).toStringAsFixed(2)}%) ASLI";
+        : "(${(100 - widget.skorPrediksi * 100).toStringAsFixed(2)}%) ASLI";
 
-    final Color warnaHasil = isFake
-        ? const Color.fromARGB(215, 229, 56, 53)
-        : isUncertain
-            ? Colors.orange
-            : const Color.fromARGB(215, 67, 160, 72);
+    final Color warnaHasil = isPalsu
+        ? const Color.fromARGB(215, 229, 56, 53) : const Color.fromARGB(215, 67, 160, 72);
 
     return Scaffold(
       appBar: AppBar(
