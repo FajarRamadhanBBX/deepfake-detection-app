@@ -63,13 +63,13 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
   }
 
   Future<void> _potongGambarManual() async {
-    final File? hasilPotong = await ImageCropperHelper.potongManual(_gambar!.path);
-    if (hasilPotong != null) {
+    File? hasilPotongan = await ImageCropperHelper.potongManual(context, _gambar!.path);
+    if (hasilPotongan != null) {
       setState(() {
-        _gambarPotong = hasilPotong;
-        });
-      }
+        _gambarPotong = hasilPotongan;
+      });
     }
+  }
   
   void _mulaiPrediksi() async {
     if (_gambarPotong == null) return;
