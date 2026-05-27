@@ -1,125 +1,91 @@
 import 'dart:io';
-import 'dart:ui';
 import 'dart:math';
-import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
+import 'dart:typed_data'; // <--- Tambahan untuk menangani tipe data byte (Uint8List)
+import 'package:flutter/foundation.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
+import 'mtcnn_native_helper.dart'; // Menghubungkan ke Native Android
 
 class AutoCropHelper {
-  // Parameter margin dihapus karena kita menggunakan rasio absolut MTCNN
+  
   static Future<File?> potongWajahOtomatis(File gambarAsli) async {
-    final inputImage = InputImage.fromFile(gambarAsli);
-    
-    // Inisialisasi Pendeteksi Wajah
-    final faceDetector = FaceDetector(
-      options: FaceDetectorOptions(
-        enableContours: false,
-        enableLandmarks: false,
-        performanceMode: FaceDetectorMode.fast,
-      ),
-    );
+    // 1. Deteksi koordinat wajah menggunakan MTCNN
+    List<Map<String, int>> faces = await MtcnnNativeHelper.detectFaces(gambarAsli.path);
 
-    try {
-      // Cari wajah di dalam gambar
-      final List<Face> faces = await faceDetector.processImage(inputImage);
-      
-      if (faces.isEmpty) {
-        print("Wajah tidak terdeteksi!");
-        faceDetector.close();
-        return null;
-      }
-
-      // Ambil wajah pertama yang terdeteksi
-      final Face face = faces.first;
-      final Rect boundingBox = face.boundingBox;
-
-      // Baca gambar asli menggunakan package 'image' untuk memotong pikselnya
-      final bytes = await gambarAsli.readAsBytes();
-      final decodedImage = img.decodeImage(bytes);
-      if (decodedImage == null) {
-        faceDetector.close();
-        return null;
-      }
-      
-      final originalImage = img.bakeOrientation(decodedImage);
-
-      // ==========================================
-      // MATEMATIKA MARGIN ASIMETRIS (MENIRU MTCNN)
-      // ==========================================
-      double width = boundingBox.width;
-      double height = boundingBox.height;
-
-      // 1. Terapkan margin asimetris
-      double marginTop = height * 0.12;    // +25% ke atas (untuk rambut & background atas)
-      double marginBottom = height * 0.12; // +15% ke bawah (untuk leher & batas rahang)
-      double marginSides = width * 0.12;   // +18% ke kiri dan kanan (untuk telinga)
-
-      // 2. Dapatkan koordinat batas kotak yang sudah diperlebar
-      double newLeft = boundingBox.left - marginSides;
-      double newTop = boundingBox.top - marginTop;
-      double newRight = boundingBox.right + marginSides;
-      double newBottom = boundingBox.bottom + marginBottom;
-
-      // 3. Tentukan ukuran untuk membentuk Persegi (1:1)
-      double newWidth = newRight - newLeft;
-      double newHeight = newBottom - newTop;
-      // Ambil sisi terpanjang agar wajah dan margin tidak terpotong saat dipaksa persegi
-      double targetCropSize = max(newWidth, newHeight);
-
-      // 4. Cari titik tengah dari kotak asimetris yang baru
-      // Ini SANGAT PENTING: Pergeseran titik tengah ini memastikan margin atas
-      // tetap lebih luas daripada margin bawah di dalam kotak persegi nanti.
-      double centerX = newLeft + (newWidth / 2);
-      double centerY = newTop + (newHeight / 2);
-
-      // ==========================================
-      // SAFETY CHECK: MENCEGAH OUT OF BOUNDS
-      // ==========================================
-      // Cari "jarak aman terpendek" dari titik tengah ke ke-empat sisi gambar asli
-      double maxAllowedHalfSize = [
-        centerX,
-        centerY,
-        originalImage.width - centerX,
-        originalImage.height - centerY
-      ].reduce(min);
-
-      double halfSize = targetCropSize / 2;
-      
-      // Jika hasil perhitungan kotak ternyata melebihi batas resolusi gambar asli,
-      // pangkas ukurannya secara merata agar muat (tanpa merusak bentuk persegi 1:1)
-      if (halfSize > maxAllowedHalfSize) {
-        halfSize = maxAllowedHalfSize;
-      }
-
-      int cropX = (centerX - halfSize).toInt();
-      int cropY = (centerY - halfSize).toInt();
-      int cropSize = (halfSize * 2).toInt();
-
-      // Pastikan nilai tidak minus karena pembulatan ekstrem
-      cropX = max(0, cropX);
-      cropY = max(0, cropY);
-
-      // Lakukan pemotongan piksel dengan ukuran yang dijamin persegi (1:1)
-      final croppedImage = img.copyCrop(
-        originalImage,
-        x: cropX,
-        y: cropY,
-        width: cropSize,
-        height: cropSize,
-      );
-
-      // Simpan hasil potongan ke file sementara
-      final tempDir = await getTemporaryDirectory();
-      final tempFile = File('${tempDir.path}/auto_crop_${DateTime.now().millisecondsSinceEpoch}.jpg');
-      await tempFile.writeAsBytes(img.encodeJpg(croppedImage, quality: 90));
-
-      faceDetector.close(); // Tutup memori detektor
-      return tempFile;
-
-    } catch (e) {
-      print("Gagal potong otomatis: $e");
-      faceDetector.close();
+    if (faces.isEmpty) {
+      print("Wajah tidak terdeteksi oleh MTCNN!");
       return null;
     }
+
+    // Ambil wajah paling dominan (wajah pertama)
+    var face = faces.first;
+    int x = face['left']!;
+    int y = face['top']!;
+    int w = face['width']!;
+    int h = face['height']!;
+
+    // 2. Baca file menjadi Uint8List, lalu kirim ke Isolate (Thread terpisah)
+    final Uint8List bytes = await gambarAsli.readAsBytes(); // Memastikan tipe datanya Uint8List
+    
+    final cropData = {
+      'bytes': bytes,
+      'x': x,
+      'y': y,
+      'w': w,
+      'h': h,
+    };
+
+    // Menerima kembalian berupa Uint8List dari Isolate
+    final Uint8List? croppedBytes = await compute(_prosesCropDiIsolate, cropData);
+
+    if (croppedBytes == null) return null;
+
+    // 3. Simpan hasil potongan ke file sementara
+    final tempDir = await getTemporaryDirectory();
+    final tempFile = File('${tempDir.path}/auto_crop_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    await tempFile.writeAsBytes(croppedBytes);
+
+    return tempFile;
+  }
+
+  // ==============================================================
+  // FUNGSI ISOLATE: Berjalan di background agar tidak memberatkan UI
+  // Pastikan parameter yang diterima dan dikembalikan adalah Uint8List
+  // ==============================================================
+  static Uint8List? _prosesCropDiIsolate(Map<String, dynamic> data) {
+    // Casting eksplisit ke Uint8List
+    final Uint8List bytes = data['bytes'] as Uint8List;
+    final int x = data['x'];
+    final int y = data['y'];
+    final int w = data['w'];
+    final int h = data['h'];
+
+    img.Image? decodedImage = img.decodeImage(bytes);
+    if (decodedImage == null) return null;
+    
+    // Kembalikan orientasi gambar jika metadata kamera memutarnya
+    decodedImage = img.bakeOrientation(decodedImage);
+
+    // Menerapkan margin 0.15 secara asimetris
+    int marginX = (w * 0.15).round();
+    int marginY = (h * 0.15).round();
+
+    // Kalkulasi batas baru dengan pengamanan Out of Bounds
+    int finalX = max(0, x - marginX);
+    int finalY = max(0, y - marginY);
+    int finalW = min(decodedImage.width - finalX, w + (2 * marginX));
+    int finalH = min(decodedImage.height - finalY, h + (2 * marginY));
+
+    // Eksekusi potong piksel
+    final croppedImage = img.copyCrop(
+      decodedImage,
+      x: finalX,
+      y: finalY,
+      width: finalW,
+      height: finalH,
+    );
+
+    // encodeJpg mengembalikan Uint8List, langsung kita lempar balik ke Thread Utama
+    return img.encodeJpg(croppedImage, quality: 90);
   }
 }
