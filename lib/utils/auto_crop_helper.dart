@@ -50,9 +50,9 @@ class AutoCropHelper {
       double height = boundingBox.height;
 
       // 1. Terapkan margin asimetris
-      double marginTop = height * 0.25;    // +25% ke atas (untuk rambut & background atas)
-      double marginBottom = height * 0.15; // +15% ke bawah (untuk leher & batas rahang)
-      double marginSides = width * 0.18;   // +18% ke kiri dan kanan (untuk telinga)
+      double marginTop = height * 0.12;    // +25% ke atas (untuk rambut & background atas)
+      double marginBottom = height * 0.12; // +15% ke bawah (untuk leher & batas rahang)
+      double marginSides = width * 0.12;   // +18% ke kiri dan kanan (untuk telinga)
 
       // 2. Dapatkan koordinat batas kotak yang sudah diperlebar
       double newLeft = boundingBox.left - marginSides;

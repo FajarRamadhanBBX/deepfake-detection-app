@@ -1,5 +1,6 @@
 import 'package:deepfake_detection_app/screens/deteksi_konten.dart';
-import 'package:deepfake_detection_app/screens/halaman_panduan.dart';
+// import 'package:deepfake_detection_app/screens/halaman_panduan.dart';
+import 'package:deepfake_detection_app/screens/halaman_uji_otomatis.dart';
 import 'package:flutter/material.dart';
 
 // statefull wajib memiliki kelas State untuk mengelola perubahan data dan UI
@@ -16,7 +17,7 @@ class _HalamanUtamaState extends State<HalamanUtama> { //State<HalamanUtama> = k
 
   final List<Widget> _halaman = [
     const DeteksiKonten(),
-    const HalamanPanduan()
+    const HalamanUjiOtomatis()
   ];
 
   @override
