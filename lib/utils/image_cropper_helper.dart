@@ -6,19 +6,19 @@ class ImageCropperHelper {
   // Ditambahkan BuildContext agar bisa memanggil showDialog
   static Future<File?> potongManual(BuildContext context, String sourcePath) async {
     
-    // 1. Munculkan Dialog Panduan (Tahan eksekusi sebelum user klik "Saya Paham")
+    // Munculkan Dialog Panduan (Tahan eksekusi sebelum user klik "Saya Paham")
     bool? lanjutPotong = await _tampilkanDialogPanduan(context);
     
     // Jika user menekan tombol "Batal" atau kembali
     if (lanjutPotong == null || !lanjutPotong) return null;
 
-    // 2. Buka Native Cropper (Terkunci Persegi 1:1)
+    // 2. Buka Cropper (hanya persegi 1:1)
     final croppedFile = await ImageCropper().cropImage(
       sourcePath: sourcePath,
       uiSettings: [
         AndroidUiSettings(
           toolbarTitle: 'Sesuaikan Wajah',
-          toolbarColor: const Color(0xFF312E81), // Sesuaikan dengan warna temamu
+          toolbarColor: const Color(0xFF312E81),
           toolbarWidgetColor: Colors.white,
           initAspectRatio: CropAspectRatioPreset.square, // Paksa kotak
           lockAspectRatio: true, // Kunci agar tidak bisa diubah jadi persegi panjang
@@ -43,7 +43,7 @@ class ImageCropperHelper {
   }
 
   // ==========================================
-  // WIDGET INTERNAL: DIALOG PANDUAN VISUAL
+  // Widget Dialog Panduan Memotong Wajah
   // ==========================================
   static Future<bool?> _tampilkanDialogPanduan(BuildContext context) {
     return showDialog<bool>(

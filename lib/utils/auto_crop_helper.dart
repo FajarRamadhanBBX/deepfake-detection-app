@@ -6,7 +6,6 @@ import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
 class AutoCropHelper {
-  // Parameter margin dihapus karena kita menggunakan rasio absolut MTCNN
   static Future<File?> potongWajahOtomatis(File gambarAsli) async {
     final inputImage = InputImage.fromFile(gambarAsli);
     
@@ -44,77 +43,65 @@ class AutoCropHelper {
       final originalImage = img.bakeOrientation(decodedImage);
 
       // ==========================================
-      // MATEMATIKA MARGIN ASIMETRIS (MENIRU MTCNN)
+      // MARGIN
       // ==========================================
       double width = boundingBox.width;
       double height = boundingBox.height;
 
-      // 1. Terapkan margin asimetris
-      double marginTop = height * 0.25;    // +25% ke atas (untuk rambut & background atas)
-      double marginBottom = height * 0.15; // +15% ke bawah (untuk leher & batas rahang)
-      double marginSides = width * 0.18;   // +18% ke kiri dan kanan (untuk telinga)
+      // Margin 11%
+      double margin = 0.11;
+      double newLeft = boundingBox.left - (width * margin);
+      double newTop = boundingBox.top - (height * margin);
+      double newRight = boundingBox.right + (width * margin);
+      double newBottom = boundingBox.bottom + (height * margin);
 
-      // 2. Dapatkan koordinat batas kotak yang sudah diperlebar
-      double newLeft = boundingBox.left - marginSides;
-      double newTop = boundingBox.top - marginTop;
-      double newRight = boundingBox.right + marginSides;
-      double newBottom = boundingBox.bottom + marginBottom;
-
-      // 3. Tentukan ukuran untuk membentuk Persegi (1:1)
+      // Paksa Menjadi Persegi (Square)
       double newWidth = newRight - newLeft;
       double newHeight = newBottom - newTop;
-      // Ambil sisi terpanjang agar wajah dan margin tidak terpotong saat dipaksa persegi
-      double targetCropSize = max(newWidth, newHeight);
-
-      // 4. Cari titik tengah dari kotak asimetris yang baru
-      // Ini SANGAT PENTING: Pergeseran titik tengah ini memastikan margin atas
-      // tetap lebih luas daripada margin bawah di dalam kotak persegi nanti.
+      double size = max(newWidth, newHeight); // Ambil sisi terpanjang
+      
+      // Cari titik tengah kotak
       double centerX = newLeft + (newWidth / 2);
       double centerY = newTop + (newHeight / 2);
-
-      // ==========================================
-      // SAFETY CHECK: MENCEGAH OUT OF BOUNDS
-      // ==========================================
-      // Cari "jarak aman terpendek" dari titik tengah ke ke-empat sisi gambar asli
-      double maxAllowedHalfSize = [
-        centerX,
-        centerY,
-        originalImage.width - centerX,
-        originalImage.height - centerY
-      ].reduce(min);
-
-      double halfSize = targetCropSize / 2;
       
-      // Jika hasil perhitungan kotak ternyata melebihi batas resolusi gambar asli,
-      // pangkas ukurannya secara merata agar muat (tanpa merusak bentuk persegi 1:1)
-      if (halfSize > maxAllowedHalfSize) {
-        halfSize = maxAllowedHalfSize;
+      // Koordinat kotak persegi sempurna
+      int x1_sq = (centerX - size / 2).toInt();
+      int y1_sq = (centerY - size / 2).toInt();
+      int x2_sq = (centerX + size / 2).toInt();
+      int y2_sq = (centerY + size / 2).toInt();
+
+      // Batasi Koordinat ke Tepi Layar
+      x1_sq = max(0, x1_sq);
+      y1_sq = max(0, y1_sq);
+      x2_sq = min(originalImage.width, x2_sq);
+      y2_sq = min(originalImage.height, y2_sq);
+
+      // Eksekusi Pemotongan
+      int finalCropWidth = x2_sq - x1_sq;
+      int finalCropHeight = y2_sq - y1_sq;
+
+      // Pengecekan 
+      if (finalCropWidth > 0 && finalCropHeight > 0) {
+        final croppedImage = img.copyCrop(
+          originalImage,
+          x: x1_sq,
+          y: y1_sq,
+          width: finalCropWidth,
+          height: finalCropHeight,
+        );
+
+        // Simpan hasil potongan ke file sementara
+        final tempDir = await getTemporaryDirectory();
+        final tempFile = File('${tempDir.path}/auto_crop_${DateTime.now().millisecondsSinceEpoch}.jpg');
+        await tempFile.writeAsBytes(img.encodeJpg(croppedImage, quality: 90));
+
+        faceDetector.close();
+        return tempFile;
+      } else {
+        print("Koordinat potong tidak valid (di luar batas).");
+        faceDetector.close();
+        return null;
       }
-
-      int cropX = (centerX - halfSize).toInt();
-      int cropY = (centerY - halfSize).toInt();
-      int cropSize = (halfSize * 2).toInt();
-
-      // Pastikan nilai tidak minus karena pembulatan ekstrem
-      cropX = max(0, cropX);
-      cropY = max(0, cropY);
-
-      // Lakukan pemotongan piksel dengan ukuran yang dijamin persegi (1:1)
-      final croppedImage = img.copyCrop(
-        originalImage,
-        x: cropX,
-        y: cropY,
-        width: cropSize,
-        height: cropSize,
-      );
-
-      // Simpan hasil potongan ke file sementara
-      final tempDir = await getTemporaryDirectory();
-      final tempFile = File('${tempDir.path}/auto_crop_${DateTime.now().millisecondsSinceEpoch}.jpg');
-      await tempFile.writeAsBytes(img.encodeJpg(croppedImage, quality: 90));
-
-      faceDetector.close(); // Tutup memori detektor
-      return tempFile;
 
     } catch (e) {
       print("Gagal potong otomatis: $e");

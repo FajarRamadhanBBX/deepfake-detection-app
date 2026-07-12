@@ -43,7 +43,7 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
       _isMemproses = true; 
     });
 
-    // Eksekusi potong otomatis (Kamu bisa ubah nilai marginnya di sini jika butuh)
+    // Eksekusi potong otomatis
     final File? hasilPotong = await AutoCropHelper.potongWajahOtomatis(_gambar!);
 
     setState(() {
@@ -52,10 +52,10 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
 
     if (hasilPotong != null) {
       setState(() {
-        _gambarPotong = hasilPotong; // Jika berhasil, tampilkan!
+        _gambarPotong = hasilPotong; // Jika berhasil, tampilkan hasil potongan otomatis
       });
     } else {
-      // Tampilkan peringatan jika tidak ada wajah yang ditemukan
+      // Tampilkan peringatan jika wajah tidak terdeteksi
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Wajah tidak terdeteksi di gambar ini.')),
       );

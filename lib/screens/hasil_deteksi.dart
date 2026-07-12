@@ -28,7 +28,7 @@ class HalamanHasilPrediksi extends StatefulWidget {
 }
 
 class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
-  // Ini adalah "kunci" untuk menargetkan bagian layar mana yang mau di-screenshot
+  // "kunci" untuk menargetkan bagian layar mana yang mau di-screenshot
   final GlobalKey _kunciScreenshot = GlobalKey(); 
   bool _sedangMenyiapkanShare = false;
 
@@ -39,22 +39,22 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
     });
 
     try {
-      // 1. Ambil "kamera" dari RepaintBoundary
+      // Ambil "kamera" dari RepaintBoundary
       RenderRepaintBoundary boundary = _kunciScreenshot.currentContext!.findRenderObject() as RenderRepaintBoundary;
       
-      // 2. Jepret Widget tersebut menjadi gambar (pixelRatio 3.0 agar gambarnya HD/tidak pecah)
+      // Jepret Widget menjadi gambar (pixelRatio 3.0 agar gambarnya HD/tidak pecah)
       ui.Image image = await boundary.toImage(pixelRatio: 3.0);
       
-      // 3. Ubah gambar mentah menjadi format file PNG
+      // Ubah gambar mentah menjadi format file PNG
       ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
       Uint8List pngBytes = byteData!.buffer.asUint8List();
 
-      // 4. Buat file sementara di memori HP untuk menyimpan PNG ini
+      // Buat file sementara di memori HP untuk menyimpan PNG ini
       final direktori = await getTemporaryDirectory();
       final fileGambarShare = File('${direktori.path}/hasil_deepfake.png');
       await fileGambarShare.writeAsBytes(pngBytes);
 
-      // 5. Bagikan file yang baru saja dibuat!
+      // Bagikan file yang baru saja dibuat
       final String label = widget.skorPrediksi > 0.5 ? "Palsu (Deepfake)" : "Asli (Real)";
       final pesan = 'Saya baru saja mendeteksi foto ini menggunakan Aplikasi Pendeteksi Deepfake! Hasilnya: $label.';
       
@@ -109,19 +109,16 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
               ),
               const SizedBox(height: 40),
               
-              // ==========================================
-              // AREA YANG AKAN DI-SCREENSHOT (GAMBAR + STACK)
-              // ==========================================
               RepaintBoundary(
                 key: _kunciScreenshot,
                 child: Container(
-                  // Memberi sedikit padding agar saat dibagikan, labelnya tidak terlalu mepet tepi
+                  // sedikit padding agar saat dibagikan, labelnya tidak terlalu mepet tepi
                   padding: const EdgeInsets.all(8.0), 
-                  color: Colors.white, // Background wajib agar screenshot tidak transparan/hitam
+                  color: Colors.white, // Background agar tidak transparan/hitam
                   child: Stack(
                     alignment: Alignment.bottomCenter, // Posisi label di bawah tengah
                     children: [
-                      // 1. Gambar Wajah (Layer bawah)
+                      //  Gambar Wajah (Layer bawah)
                       Container(
                         width: 224,
                         height: 224,
@@ -135,7 +132,7 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
                         ),
                       ),
                       
-                      // 2. Label REAL/FAKE (Layer atas, menimpa gambar)
+                      // Label REAL/FAKE (Layer atas, menimpa gambar)
                       // Positioned untuk menggeser label sedikit ke bawah menembus garis
                       Positioned(
                         bottom: 0,
@@ -171,7 +168,7 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
               
               const SizedBox(height: 20),
 
-              // Waktu Prediksi - Hanya tampil jika boolean true dan data tersedia
+              // Waktu Prediksi - Hanya tampil jika boolean true 
               if (widget.tampilkanWaktu && widget.waktuPrediksi != null)
                 Text(
                   'Waktu Prediksi: ${widget.waktuPrediksi} ms',
