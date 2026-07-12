@@ -2,14 +2,26 @@ import 'package:flutter/material.dart';
 
 class LabelingService {
   static bool isPalsu(double skorPrediksi) {
-    return skorPrediksi >= 0.5;
+    return skorPrediksi >= 0.4;
   }
 
   static String getTeksHasil(double skorPrediksi) {
     final bool palsu = isPalsu(skorPrediksi);
+    double persentase;
+
+    if (palsu) {
+      // Skor 0.4 - 1.0 dikonversi ke 50% - 100%
+      persentase = 50.0 + ((skorPrediksi - 0.4) / 0.6) * 50.0;
+    } else {
+      // Skor 0.0 - 0.4 dikonversi ke 100% - 50% (semakin kecil skor, semakin yakin itu asli)
+      persentase = 100.0 - ((skorPrediksi / 0.4) * 50.0);
+    }
+
+    persentase = persentase.clamp(50.0, 100.0);
+
     return palsu
-        ? "(${(skorPrediksi * 100).toStringAsFixed(2)}%) PALSU"
-        : "(${(100 - skorPrediksi * 100).toStringAsFixed(2)}%) ASLI";
+        ? "(${persentase.toStringAsFixed(2)}%) DEEPFAKE"
+        : "(${persentase.toStringAsFixed(2)}%) ASLI";
   }
 
   static Color getWarnaHasil(double skorPrediksi) {
@@ -20,7 +32,7 @@ class LabelingService {
   }
 
   static String getPesanShare(double skorPrediksi) {
-    final String label = isPalsu(skorPrediksi) ? "Palsu (Deepfake)" : "Asli (Real)";
+    final String label = isPalsu(skorPrediksi) ? "Deepfake" : "Asli";
     return 'Saya baru saja mendeteksi foto ini menggunakan Aplikasi Pendeteksi Deepfake! Hasilnya: $label.';
   }
 }

@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 
 import '../ai/model_execution_helper.dart';
-import '../screens/hasil_deteksi.dart';
+import '../screens/halaman_hasil_deteksi.dart';
 import 'image_preprocessing_service.dart';
 import 'labeling_service.dart';
 

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'dart:io';
 
-import '../screens/hasil_deteksi.dart';
+import '../screens/halaman_hasil_deteksi.dart';
 import '../widgets/fase_unggah.dart';
 import '../widgets/fase_potong.dart';
 import '../widgets/fase_hasil_potong.dart';

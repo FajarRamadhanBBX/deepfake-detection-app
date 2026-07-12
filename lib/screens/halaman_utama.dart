@@ -1,4 +1,4 @@
-import 'package:deepfake_detection_app/screens/deteksi_konten.dart';
+import 'package:deepfake_detection_app/screens/halaman_deteksi_konten.dart';
 import 'package:deepfake_detection_app/screens/halaman_panduan.dart';
 import 'package:flutter/material.dart';
 
