@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_cropper/image_cropper.dart';
 
-class ImageCropperHelper {
+class ManualCropService {
   // Ditambahkan BuildContext agar bisa memanggil showDialog
   static Future<File?> potongManual(BuildContext context, String sourcePath) async {
     

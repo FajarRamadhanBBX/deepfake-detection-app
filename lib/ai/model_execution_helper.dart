@@ -1,9 +1,7 @@
-import 'dart:io'; 
-import 'dart:typed_data'; // Wajib ditambahkan untuk Float32List
+import 'dart:typed_data';
 import 'package:tflite_flutter/tflite_flutter.dart';
-import 'package:image/image.dart' as img;
 
-class MlHelper {
+class ModelExecutionHelper {
   static Interpreter? _interpreter;
 
   static Future<void> loadModel() async {
@@ -16,7 +14,7 @@ class MlHelper {
     }
   }
 
-  static Future<PredictionResult?> prediksiDeepfake(File imageFile, {bool hitungWaktu = false}) async {
+  static Future<PredictionResult?> prediksiDeepfake(Float32List inputBuffer, {bool hitungWaktu = false}) async {
     if (_interpreter == null) {
       await loadModel();
     }
@@ -24,34 +22,6 @@ class MlHelper {
     try {
       final stopwatch = Stopwatch();
       if (hitungWaktu) stopwatch.start();
-
-      // Baca gambar menjadi deretan bytes
-      var bytesGambar = img.decodeImage(imageFile.readAsBytesSync());
-      if (bytesGambar == null) {
-        print('Error decoding image');
-        return null;
-      }
-
-      // Memperbaiki ukuran gambar menggunakan Bilinear
-      final resizedGambar = img.copyResize(
-        bytesGambar, 
-        width: 224, 
-        height: 224,
-        interpolation: img.Interpolation.linear 
-      );
-
-      var inputBuffer = Float32List(1 * 224 * 224 * 3);
-      int pixelIndex = 0;
-
-      for (int y = 0; y < 224; y++) {
-        for (int x = 0; x < 224; x++) {
-          final pixel = resizedGambar.getPixel(x, y);
-          // Normalisasi warna dari [0, 255] ke [-1.0, 1.0] (RGB)
-          inputBuffer[pixelIndex++] = (pixel.r / 127.5) - 1.0; 
-          inputBuffer[pixelIndex++] = (pixel.g / 127.5) - 1.0;
-          inputBuffer[pixelIndex++] = (pixel.b / 127.5) - 1.0;
-        }
-      }
 
       // Mengubah bentuk array 1D menjadi 4D [1, 224, 224, 3] sesuai arsitektur model
       var input = inputBuffer.reshape([1, 224, 224, 3]);

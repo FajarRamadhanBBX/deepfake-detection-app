@@ -5,7 +5,7 @@ import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:image/image.dart' as img;
 import 'package:path_provider/path_provider.dart';
 
-class AutoCropHelper {
+class AutoCropService {
   static Future<File?> potongWajahOtomatis(File gambarAsli) async {
     final inputImage = InputImage.fromFile(gambarAsli);
     

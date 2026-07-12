@@ -4,21 +4,26 @@ import 'dart:ui' as ui; // Untuk mengolah gambar pixel
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:share_plus/share_plus.dart';
-import 'package:path_provider/path_provider.dart'; // Untuk menyimpan foto hasil screenshot
+import '../services/share_service.dart';
 
 import '../widgets/tombol_custom.dart';
 
 class HalamanHasilPrediksi extends StatefulWidget {
+  final File gambarAsli;
   final File gambarPotong;
-  final double skorPrediksi;
+  final String teksHasil;
+  final Color warnaHasil;
+  final String pesanShare;
   final int? waktuPrediksi;
   final bool tampilkanWaktu;
 
   const HalamanHasilPrediksi({
     super.key,
+    required this.gambarAsli,
     required this.gambarPotong,
-    required this.skorPrediksi,
+    required this.teksHasil,
+    required this.warnaHasil,
+    required this.pesanShare,
     this.waktuPrediksi,
     this.tampilkanWaktu = false,
   });
@@ -38,54 +43,17 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
       _sedangMenyiapkanShare = true; // Munculkan efek loading sebentar
     });
 
-    try {
-      // Ambil "kamera" dari RepaintBoundary
-      RenderRepaintBoundary boundary = _kunciScreenshot.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      
-      // Jepret Widget menjadi gambar (pixelRatio 3.0 agar gambarnya HD/tidak pecah)
-      ui.Image image = await boundary.toImage(pixelRatio: 3.0);
-      
-      // Ubah gambar mentah menjadi format file PNG
-      ByteData? byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-      Uint8List pngBytes = byteData!.buffer.asUint8List();
+    await ShareService.bagikanKeSosmed(_kunciScreenshot, widget.pesanShare);
 
-      // Buat file sementara di memori HP untuk menyimpan PNG ini
-      final direktori = await getTemporaryDirectory();
-      final fileGambarShare = File('${direktori.path}/hasil_deepfake.png');
-      await fileGambarShare.writeAsBytes(pngBytes);
-
-      // Bagikan file yang baru saja dibuat
-      final String label = widget.skorPrediksi > 0.5 ? "Palsu (Deepfake)" : "Asli (Real)";
-      final pesan = 'Saya baru saja mendeteksi foto ini menggunakan Aplikasi Pendeteksi Deepfake! Hasilnya: $label.';
-      
-      await SharePlus.instance.share(
-        ShareParams(
-          files: [
-            XFile(fileGambarShare.path)
-          ],
-          text: pesan
-        )
-      );
-      // await Share.shareXFiles([XFile(fileGambarShare.path)], text: pesan);
-
-    } catch (e) {
-      print("Gagal membagikan gambar: $e");
-    } finally {
-      setState(() {
-        _sedangMenyiapkanShare = false;
-      });
-    }
+    setState(() {
+      _sedangMenyiapkanShare = false;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
-    final bool isPalsu = widget.skorPrediksi >= 0.5;
-    final String teksHasil = isPalsu
-        ? "(${(widget.skorPrediksi * 100).toStringAsFixed(2)}%) PALSU"
-        : "(${(100 - widget.skorPrediksi * 100).toStringAsFixed(2)}%) ASLI";
-
-    final Color warnaHasil = isPalsu
-        ? const Color.fromARGB(215, 229, 56, 53) : const Color.fromARGB(215, 67, 160, 72);
+    final String teksHasil = widget.teksHasil;
+    final Color warnaHasil = widget.warnaHasil;
 
     return Scaffold(
       appBar: AppBar(
@@ -118,16 +86,20 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
                   child: Stack(
                     alignment: Alignment.bottomCenter, // Posisi label di bawah tengah
                     children: [
-                      //  Gambar Wajah (Layer bawah)
+                      //  Gambar Asli (Layer bawah)
                       Container(
-                        width: 224,
-                        height: 224,
+                        constraints: BoxConstraints(
+                          maxHeight: MediaQuery.of(context).size.height * 0.5, // Batasi tinggi maksimum
+                        ),
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: const Color(0xFF312E81), width: 3),
-                          image: DecorationImage(
-                            image: FileImage(widget.gambarPotong),
-                            fit: BoxFit.cover,
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(5),
+                          child: Image.file(
+                            widget.gambarAsli,
+                            fit: BoxFit.contain, // Mempertahankan ukuran & rasio asli
                           ),
                         ),
                       ),
@@ -135,12 +107,17 @@ class _HalamanHasilPrediksiState extends State<HalamanHasilPrediksi> {
                       // Label REAL/FAKE (Layer atas, menimpa gambar)
                       // Positioned untuk menggeser label sedikit ke bawah menembus garis
                       Positioned(
-                        bottom: 0,
+                        bottom: 3, // Di dalam border bawah
+                        left: 3,   // Di dalam border kiri
+                        right: 3,  // Di dalam border kanan
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 300, vertical: 4),
+                          padding: const EdgeInsets.symmetric(vertical: 6),
+                          alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: warnaHasil,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: const BorderRadius.vertical(
+                              bottom: Radius.circular(5),
+                            ),
                             boxShadow: [
                               BoxShadow(
                                 color: Colors.black.withValues(alpha: 0.3),

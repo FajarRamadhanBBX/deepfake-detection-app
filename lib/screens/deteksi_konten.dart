@@ -6,9 +6,9 @@ import '../screens/hasil_deteksi.dart';
 import '../widgets/fase_unggah.dart';
 import '../widgets/fase_potong.dart';
 import '../widgets/fase_hasil_potong.dart';
-import '../utils/image_cropper_helper.dart';
-import '../utils/auto_crop_helper.dart';
-import '../utils/ml_helper.dart';
+import '../services/manual_crop_service.dart';
+import '../services/auto_crop_service.dart';
+import '../services/deepfake_detection_service.dart';
 
 class DeteksiKonten extends StatefulWidget {
   const DeteksiKonten({super.key});
@@ -44,7 +44,7 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
     });
 
     // Eksekusi potong otomatis
-    final File? hasilPotong = await AutoCropHelper.potongWajahOtomatis(_gambar!);
+    final File? hasilPotong = await AutoCropService.potongWajahOtomatis(_gambar!);
 
     setState(() {
       _isMemproses = false; // Matikan loading
@@ -63,7 +63,7 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
   }
 
   Future<void> _potongGambarManual() async {
-    File? hasilPotongan = await ImageCropperHelper.potongManual(context, _gambar!.path);
+    File? hasilPotongan = await ManualCropService.potongManual(context, _gambar!.path);
     if (hasilPotongan != null) {
       setState(() {
         _gambarPotong = hasilPotongan;
@@ -72,36 +72,21 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
   }
   
   void _mulaiPrediksi() async {
-    if (_gambarPotong == null) return;
+    if (_gambarPotong == null || _gambar == null) return;
 
-    setState(() {
-      _isMemproses = true;
-    });
-
-    final PredictionResult? hasilPrediksi = await MlHelper.prediksiDeepfake(_gambarPotong!, hitungWaktu: hitungWaktu);
-
-    if (!mounted) return;
-
-    setState(() {
-      _isMemproses = false;
-    });
-
-    if (hasilPrediksi != null) {
-      // Pindah ke Halaman Hasil dan tunggu respon kembalinya
-      final bool? inginReset = await Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (context) => HalamanHasilPrediksi(
-            gambarPotong: _gambarPotong!,
-            skorPrediksi: hasilPrediksi.confidence,
-            waktuPrediksi: hasilPrediksi.timeElapsed,
-            tampilkanWaktu: hitungWaktu,
-          ),
-        ),
-      );
-
-      // Jika pengguna menekan "Deteksi Gambar Lain", kita bersihkan memori gambarnya
-      if (inginReset == true) {
+    await DeepfakeDetectionService.mulaiDeteksi(
+      context: context,
+      gambarAsli: _gambar!,
+      gambarPotong: _gambarPotong!,
+      hitungWaktu: hitungWaktu,
+      onLoadingStatusChanged: (bool isLoading) {
+        if (mounted) {
+          setState(() {
+            _isMemproses = isLoading;
+          });
+        }
+      },
+      onReset: () {
         if (_gambar != null && _gambar!.existsSync()) {
           _gambar!.deleteSync();
         }
@@ -112,13 +97,8 @@ class _DeteksiKontenState extends State<DeteksiKonten> {
           _gambar = null; // Menghapus gambar asli
           _gambarPotong = null; // Menghapus gambar potongan
         });
-      }
-    } else {
-      // Opsional: Tampilkan error jika model gagal memproses (misal memori penuh)
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Gagal memproses gambar. Coba lagi.')),
-      );
-    }
+      },
+    );
   }
 
   @override
